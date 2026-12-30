@@ -1,0 +1,11 @@
+diff --git a/board.toml b/board.toml
+--- a/board.toml
++++ b/board.toml
+@@ -361,6 +361,7 @@
+ "owned_memory_outside_reserved" = ["0xd0000000:0x70000"]
+ 
+ ["os_overrides"."macos-27.3-26C5035r"."payload"."runtime"]
++"tablet_keyboard" = true
+ "target" = "macos27"
+ "build" = "26C5035r"
+ # Direct Adreno 740 Metal plugin (NativeMetal mainline, macos27 build) staged to /Library/GPUBundles.

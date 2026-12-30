@@ -1,0 +1,65 @@
+diff --git a/package/KeyboardProbe.cpp b/package/KeyboardProbe.cpp
+--- a/package/KeyboardProbe.cpp
++++ b/package/KeyboardProbe.cpp
+@@ -56,6 +56,7 @@
+ extern "C" void sheng_keyboard_cover_enable(IOService *, bool);
+ extern "C" void sheng_keyboard_cover_tick(IOService *);
+ extern "C" void sheng_keyboard_cover_output_sink(void (*)(void *, uint8_t), void *);
++extern "C" void sheng_keyboard_cover_terminate(IOService *);
+ extern "C" void sheng_battery_keyboard_attached(int) __attribute__((weak_import));
+ extern "C" int armcpu_spi_attach(uint32_t, bool, void (*)(void *), void *, uint32_t *, uint64_t *) __attribute__((weak_import));
+ extern "C" int armcpu_spi_share(uint32_t, void (*)(void *), void *) __attribute__((weak_import));
+@@ -77,6 +78,9 @@
+ // [11] I2C failures, [12] engine interrupts, [13] last I2C error | its M_IRQ status << 8, [14] commands sent, [15] authentication
+ // frames (0x24 requests, 0x31 and 0x32 answers) | other frames << 16, [16] touching palms sent as lifted
+ extern "C" {volatile int32_t native_keyboard_stats[17];}
++// 1 while the keyboard cover is attached, 0 after a detach (including a lost controller link);
++// read by the read-only sysctl kern.unixnu_keyboard_cover (BootDiagExport.c) for user-space polling.
++extern "C" {volatile int32_t native_keyboard_cover_present;}
+ // 1 while the lid hall sensor sees the cover closed over the screen; the macOS touchscreen drops its reports then (TouchLid.h). Written
+ // only once the thread serves the cover (stage 7), so a cover that never comes up leaves it 0 and the touchscreen as it was.
+ extern "C" {volatile uint32_t native_keyboard_lid_closed;}
+@@ -585,6 +589,7 @@
+     else bump(8, 1 << 24);
+     kb->service.keepalive = now;
+     if (sheng_battery_keyboard_attached) sheng_battery_keyboard_attached(1);
++    native_keyboard_cover_present = 1;
+     native_keyboard_stats[8] = (native_keyboard_stats[8] & ~0xff) + 0x100 + 1;
+ }
+ 
+@@ -596,9 +601,15 @@
+     kb->service.statePending = false;
+     endRound("detach");               // a token still owed to the round is dropped when it comes
+     releaseInputs();
+-    if (kb->hid) sheng_keyboard_cover_enable(kb->hid, false);
++    if (kb->hid) {
++        sheng_keyboard_cover_enable(kb->hid, false);
++        // A removed cover must disappear from the HID registry: terminate the device and drop the
++        // reference; attachCover() creates a fresh one when the cover comes back.
++        sheng_keyboard_cover_terminate(kb->hid);
++        OSSafeReleaseNULL(kb->hid);
++    }
+     if (sheng_battery_keyboard_attached) sheng_battery_keyboard_attached(0);
+-    // Keep kb->hid persistent across cover detach/re-attach so WindowServer/systemsettingsagent never churns.
++    native_keyboard_cover_present = 0;
+     native_keyboard_stats[8] = native_keyboard_stats[8] & ~0xff;
+ }
+ 
+@@ -1119,6 +1130,17 @@
+             if (kb->hid && kb->link.attached) sheng_keyboard_cover_enable(kb->hid, kb->inputEnabled);
+         }
+         kb->service.step(io);
++        if (kb->link.attached && kb->service.recovering && kb->service.recoveryTries >= 2) {
++            // The controller stopped answering and controller reloads keep failing: the cover was
++            // removed without an attach frame. Treat the link as detached so the HID device goes away.
++            const uint32_t lostAt = static_cast<uint32_t>(nowMs());
++            if (kb_link_report(&kb->link, 0, lostAt) == KbLinkDetached) {
++                logAttach("detached", lostAt);
++                IOLog("sheng keyboard: cover lost (controller reload failed %u times)\n",
++                      (unsigned)kb->service.recoveryTries);
++                detachCover();
++            }
++        }
+         const uint32_t timeouts = kb->auth.timeouts, roundGen = kb->auth.gen;
+         const uint8_t roundStage = kb->auth.stage;
+         wn8030_auth_tick(&kb->auth, static_cast<uint32_t>(nowMs()));   // the hall poll wakes this loop at least once a second

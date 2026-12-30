@@ -1,0 +1,23 @@
+diff --git a/package/BootDiagExport.c b/package/BootDiagExport.c
+--- a/package/BootDiagExport.c
++++ b/package/BootDiagExport.c
+@@ -938,6 +938,19 @@
+ static const char d_kb_bl[] BDE_DC = "Keyboard cover backlight level (0..100)";
+ SYSCTL_PROC(_kern, OID_AUTO, unixnu_kb_backlight, CTLTYPE_INT | CTLFLAG_RW | CTLFLAG_LOCKED, NULL, 0, unixnu_kb_backlight, "I",
+             d_kb_bl);
++
++// Keyboard cover presence (KeyboardProbe.cpp): 1 while the cover is attached, 0 after a detach or a lost
++// controller link. Read-only, so a process can poll it (kern.unixnu_keyboard_cover).
++extern volatile int32_t native_keyboard_cover_present __attribute__((weak_import));
++static int unixnu_keyboard_cover SYSCTL_HANDLER_ARGS {
++#pragma unused(oidp, arg1, arg2)
++  if (!&native_keyboard_cover_present) return ENOTSUP;
++  int value = (int)__atomic_load_n(&native_keyboard_cover_present, __ATOMIC_ACQUIRE);
++  return sysctl_handle_int(oidp, &value, 0, req);
++}
++static const char d_kb_cover[] BDE_DC = "Keyboard cover present (1) or removed (0)";
++SYSCTL_PROC(_kern, OID_AUTO, unixnu_keyboard_cover, CTLTYPE_INT | CTLFLAG_RD | CTLFLAG_LOCKED, NULL, 0, unixnu_keyboard_cover,
++            "I", d_kb_cover);
+ 
+ static int unixnu_led_mode SYSCTL_HANDLER_ARGS {
+ #pragma unused(oidp, arg1, arg2)

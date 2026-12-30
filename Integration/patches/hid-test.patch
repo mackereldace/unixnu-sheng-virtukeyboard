@@ -1,0 +1,21 @@
+diff --git a/package/tests/keyboard-hid/MockHid.h b/package/tests/keyboard-hid/MockHid.h
+--- a/package/tests/keyboard-hid/MockHid.h
++++ b/package/tests/keyboard-hid/MockHid.h
+@@ -2,6 +2,7 @@
+ // Minimal synchronous IOHID interface for exercising the real KeyboardCover.cpp on the host.
+ #pragma once
+ #include <algorithm>
++#include <cassert>
+ #include <cstdarg>
+ #include <cstdio>
+ #include <cstdint>
+@@ -65,6 +66,9 @@
+     size_t length = 0;
+     size_t getLength() const {return length;}
+     size_t readBytes(size_t offset, void *out, size_t count) {
++        // IOMemoryDescriptor can assert before clipping an out-of-bounds read.
++        // Clipping in the mock hid the two-byte LED output panic on sheng.
++        assert(offset <= length && count <= length - offset);
+         count = offset <= length ? std::min(count, length - offset) : 0;
+         if (count) std::memcpy(out, data.data() + offset, count);
+         return count;

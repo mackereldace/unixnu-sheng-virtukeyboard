@@ -1,0 +1,21 @@
+{
+  "Agent.swift": "187b636dad4f2b230d651a12e8f81beb2409f92d1f2be68d03520dc89dc44d27",
+  "CoverPolicy.swift": "305eea814d56af98e0eaaca782245473efd14e097f71db0645df0f93e1682810",
+  "FocusReceiver.swift": "870993e56a8f74b7295ab0f203533a7ad0eb5818604fe604228a33dfb9450ee8",
+  "FocusWork.swift": "9508ea1b4ac03af29eeb1fc66190fe306abb634e5fc11d568afcc485b0dc3947",
+  "HIDService.swift": "a2002d8cc96336188c530e3339cd62b16ef85fa1b1fb81bf6a3bb579b0abfbb4",
+  "KeySurface.swift": "ad2cb0f98ce1bb3b4096cd53e2fa1272814dede6361884627dc6f394d606ba77",
+  "KeyboardGeometry.swift": "d47000d30ee32d63780351cc425f19dbbaee55f6c4062f403353a9a8f52d62bf",
+  "KeyboardView.swift": "69734f5854a32d842964e77d9891c3ce60cb4602d75c2ebfdc356c8ea071a091",
+  "Protocol.swift": "f88815f7c39dd40354e0b6f564995158ebf6af37146d310d4fba7daa2ac2a9e4",
+  "Sources.swift": "945dea70d0bcec40a7dd3b60d18b5d279af55ef29ad95f0371a97c1051af8342",
+  "TextFocus.swift": "41b58a6ab7e2af36e2f4d789fed18de9559b4690cbf88de6960a11399ef39664",
+  "TouchState.swift": "e5f1ccf7cfa0ed81ea98acfebf43cc549d55984b324cfb78f3a7729554061171",
+  "build.py": "63b5ad8f7ea70e07364446ca79434ce9f72f2fe085512ad22c476f155f9ef3bb",
+  "tests/FocusIPC.swift": "cf5b5c239c15914ee147b3f4c73a992ace658f61316fbbbd739da9fc8b813533",
+  "tests/FocusWorkTests.swift": "391925c4a618a3ac4065a927b5e7b23733b84eb18ad4471ed48bd4fb98b373f1",
+  "tests/PolicyTests.swift": "50e1240ca63c156a3a43a7cac6ff504829da8e74aa8abf9e6646b68b2ffec940",
+  "tests/SurfaceMouseTests.swift": "9459477932c3398e042cc61017bc65067795246cf7f4c3f07b46c300cbf31733",
+  "tests/TouchTests.swift": "9990867074110a412fd01647b5f33e2ac5549ca82904ef8602ca112239e86a03",
+  "tests/check-focus-ipc.py": "36ebcda56fb7e3498f211dcbcb683c78d51cceec8eebe5b0698fc81f78bc146c"
+}

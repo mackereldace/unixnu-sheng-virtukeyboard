@@ -1,0 +1,14 @@
+/.build/
+/.swiftpm/
+/out/
+/dist/
+.DS_Store
+__pycache__/
+*.pyc
+*.img
+*.ipsw
+*.dbr
+*.p12
+*.mobileprovision
+*.zip
+.uxkbd-backup-*/

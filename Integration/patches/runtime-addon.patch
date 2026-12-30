@@ -1,0 +1,42 @@
+diff --git a/scripts/build-boot-runtime.py b/scripts/build-boot-runtime.py
+--- a/scripts/build-boot-runtime.py
++++ b/scripts/build-boot-runtime.py
+@@ -449,6 +449,21 @@
+     addon = out / 'fingerprint-addon.bin'
+     candidate.replace(addon)
+     return addon
++
++
++def build_tablet_keyboard_runtime(request, addon, work, out, pagesize):
++    """Install the sheng Aqua keyboard and its restricted HID service."""
++    if not addon or request['target'] != 'macos27' or request['build'] != '26C5035r':
++        raise ValueError('tablet keyboard requires a macOS 26C5035r runtime addon')
++    root = work / 'tablet-keyboard'
++    script('tablet-keyboard/build.py', root, '--pagesize', str(pagesize))
++    candidate = work / 'tablet-keyboard-addon.bin'
++    script('addon-add-dir.py', addon, candidate, 'bin', root / 'bin',
++           'Library/LaunchDaemons', root / 'daemons', 'Library/LaunchAgents', root / 'agents')
++    staged = out / 'tablet-keyboard-addon.bin'
++    candidate.replace(staged)
++    (out / 'tablet-keyboard.json').write_bytes((root / 'report.json').read_bytes())
++    return staged
+ 
+ 
+ def build_power_bridge_runtime(addon, work, out, target='macos27', pagesize=None):
+@@ -805,13 +820,15 @@
+                    'Library/LaunchAgents', jobs_a)
+             addon = out / 'test-addon.bin'
+             candidate.replace(addon)
++        if request.get('tablet_keyboard'):
++            addon = build_tablet_keyboard_runtime(request, addon, work, out, pagesize)
+         if request.get('fingerprint'):
+             addon = build_fingerprint_runtime(request, addon, work, out)
+         if trust is not None and (request.get('wifi_tool') or bluetooth_report is not None or appsync_report is not None
+                                   or apple_auth_report is not None
+                                   or absent_report is not None or music_report is not None or ids_report is not None
+                                   or airdrop_report is not None or corefp_report is not None
+-                                  or power_bridge_report is not None
++                                  or power_bridge_report is not None or request.get('tablet_keyboard')
+                                   or request.get('fingerprint')):
+             # Keep every original module intact. Append only absent hashes;
+             # rebuilding from a previously integrated addon stays idempotent.

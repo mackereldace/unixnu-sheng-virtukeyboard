@@ -1,0 +1,20 @@
+UniXNU Tablet Keyboard 1.0.0
+
+This source distribution contains keyboard code, board adaptations, test
+fixtures and excerpts of source files from the following two repositories.
+
+UniXNU
+https://github.com/UniXNU/UniXNU
+Reference revision ef97191f9624513d043f72de91f778d8e3f4f3d3
+
+UniXNU-sheng
+https://github.com/UniXNU/UniXNU-sheng
+Reference revision 82b9ecf61bb4509fd69581cc8e160cc4a2e81272
+
+Both reference trees include the same BSD-2-Clause-Patent license.
+The original copyright notice, conditions and disclaimer are in LICENSE.
+The V36-based panel, status extraction and integration tools are local
+modifications. This is an independent integration for the sheng target.
+
+No device firmware, macOS system image, private signing identity,
+persistent device data or prebuilt kernel is included.

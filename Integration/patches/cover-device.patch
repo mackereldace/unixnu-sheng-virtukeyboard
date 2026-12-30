@@ -1,0 +1,12 @@
+diff --git a/package/KeyboardCover.cpp b/package/KeyboardCover.cpp
+--- a/package/KeyboardCover.cpp
++++ b/package/KeyboardCover.cpp
+@@ -476,3 +476,8 @@
+     gOutputContext = context;
+     __atomic_store_n(&gOutputSink, sink, __ATOMIC_RELEASE);
+ }
++// Terminate the HID device when the cover is removed: the system must see the device disappear
++// (attachCover() creates a fresh one when the cover comes back).
++extern "C" void sheng_keyboard_cover_terminate(IOService *device) {
++    if (device) device->terminate();
++}

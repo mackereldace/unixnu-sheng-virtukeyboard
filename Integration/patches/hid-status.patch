@@ -1,0 +1,43 @@
+diff --git a/package/BootDiagExport.c b/package/BootDiagExport.c
+--- a/package/BootDiagExport.c
++++ b/package/BootDiagExport.c
+@@ -938,6 +938,39 @@
+ static const char d_kb_bl[] BDE_DC = "Keyboard cover backlight level (0..100)";
+ SYSCTL_PROC(_kern, OID_AUTO, unixnu_kb_backlight, CTLTYPE_INT | CTLFLAG_RW | CTLFLAG_LOCKED, NULL, 0, unixnu_kb_backlight, "I",
+             d_kb_bl);
++
++// Virtual keyboard report channel (ShengVirtualHid.cpp): write a 64-bit little-endian
++// report buffer (id 1: keyboard, id 2: consumer usage, id 3: Do Not Disturb bit).
++extern int sheng_vhid_report(uint64_t) __attribute__((weak_import));
++static int unixnu_vhid SYSCTL_HANDLER_ARGS {
++#pragma unused(arg1, arg2)
++  if (!&sheng_vhid_report) return ENOTSUP;
++  const int auth = unixnu_require_root(req);
++  if (auth) return auth;
++  uint64_t value = 0;
++  const int error = sysctl_handle_quad(oidp, &value, 0, req);
++  if (error || !req->newptr) return error;
++  switch (sheng_vhid_report(value)) {
++    case 0: return 0;
++    case -1: return ENXIO;
++    case -2: return EINVAL;
++    default: return EIO;
++  }
++}
++static const char d_vhid[] BDE_DC = "UniXNU virtual keyboard HID report (64-bit little-endian report buffer)";
++SYSCTL_PROC(_kern, OID_AUTO, unixnu_vhid, CTLTYPE_QUAD | CTLFLAG_RW | CTLFLAG_LOCKED, NULL, 0, unixnu_vhid, "Q",
++            d_vhid);
++
++extern volatile uint8_t sheng_vhid_leds __attribute__((weak_import));
++static int unixnu_vhid_leds SYSCTL_HANDLER_ARGS {
++#pragma unused(arg1, arg2)
++  if (!&sheng_vhid_leds) return ENOTSUP;
++  int value = __atomic_load_n(&sheng_vhid_leds, __ATOMIC_ACQUIRE);
++  return sysctl_handle_int(oidp, &value, 0, req);
++}
++static const char d_vhid_leds[] BDE_DC = "UniXNU virtual keyboard output LEDs, bit 0 Caps Lock";
++SYSCTL_PROC(_kern, OID_AUTO, unixnu_vhid_leds, CTLTYPE_INT | CTLFLAG_RD | CTLFLAG_LOCKED, NULL, 0,
++            unixnu_vhid_leds, "I", d_vhid_leds);
+ 
+ // Keyboard cover presence (KeyboardProbe.cpp): 1 while the cover is attached, 0 after a detach or a lost
+ // controller link. Read-only, so a process can poll it (kern.unixnu_keyboard_cover).

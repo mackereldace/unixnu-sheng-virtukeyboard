@@ -1,0 +1,39 @@
+diff --git a/package/HidInputProbe.cpp b/package/HidInputProbe.cpp
+--- a/package/HidInputProbe.cpp
++++ b/package/HidInputProbe.cpp
+@@ -24,6 +24,8 @@
+ #if defined(XNU_TARGET_OS_OSX) && XNU_TARGET_OS_OSX
+ extern "C" void sheng_als_hid_static_init(void) __asm__("__GLOBAL__sub_I_ShengAlsHidService.cpp") __attribute__((weak_import));
+ extern "C" IOService *sheng_als_hid_allocate(void) __attribute__((weak_import));
++extern "C" void sheng_vhid_static_init(void) __asm__("__GLOBAL__sub_I_ShengVirtualHid.cpp") __attribute__((weak_import));
++extern "C" IOService *sheng_vhid_allocate(void) __attribute__((weak_import));
+ #endif
+ extern "C" {
+ extern kern_return_t OSKextLoadKextWithIdentifier(const char *);
+@@ -314,6 +316,26 @@
+                 }
+             }
+         }
++
++        // UniXNU virtual keyboard: an IOHIDDevice fed through kern.unixnu_vhid.
++        // On by default; vhid=0 leaves it out.
++        unsigned vhid = 1;
++        PE_parse_boot_argn("vhid", &vhid, sizeof vhid);
++        if (resource && vhid != 0 && native_hid_class_sizes[4] == 208 &&
++            &sheng_vhid_static_init && &sheng_vhid_allocate) {
++            void *vhidHandle = OSMetaClass::preModLoad(g_kernel_kmod_info.name);
++            if (vhidHandle) {
++                sheng_vhid_static_init();
++                if (OSMetaClass::postModLoad(vhidHandle) == 0) {
++                    IOService *kb = sheng_vhid_allocate();
++                    const bool kbAttached = kb && kb->metaCast("IOHIDDevice") && kb->init() && kb->attach(resource);
++                    if (!kbAttached || !kb->start(resource)) {
++                        if (kbAttached) kb->detach(resource);
++                        OSSafeReleaseNULL(kb);
++                    }
++                }
++            }
++        }
+ #endif
+         OSSafeReleaseNULL(resource);OSSafeReleaseNULL(match);
+     }

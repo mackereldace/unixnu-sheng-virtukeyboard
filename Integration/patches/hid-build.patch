@@ -1,0 +1,54 @@
+diff --git a/scripts/build-gop-legacy-display-27.py b/scripts/build-gop-legacy-display-27.py
+--- a/scripts/build-gop-legacy-display-27.py
++++ b/scripts/build-gop-legacy-display-27.py
+@@ -487,13 +487,26 @@
+         keyboard_command.append(value)
+     i += 1
+ run(keyboard_command, cwd=r['directory'])
++# UniXNU virtual keyboard: compiled against the same public IOHIDFamily headers.
++vhid_command, i = [], 0
++while i < len(hid_command):
++    value = hid_command[i]
++    if value == hid_source:
++        vhid_command.append(str(ROOT / 'kits/sheng/ShengVirtualHid.cpp'))
++    elif value in ('-o', '-MF'):
++        vhid_command += [value, str(KEYBOARD_DIR / ('ShengVirtualHid.o' if value == '-o' else 'ShengVirtualHid.d'))]
++        i += 1
++    elif value != '-DNATIVE_HID_SOURCE_API=1':
++        vhid_command.append(value)
++    i += 1
++run(vhid_command, cwd=r['directory'])
+ hid_bindings = {n: int(v, 16) + slide for n, v in hid_abi['bindings'].items()}
+ by_diversity = {}
+ for i, (_, d) in enumerate(hid_slots):
+     by_diversity.setdefault(d, []).append(i)
+ hid_vtables = []
+ slot_of = {}
+-for hid_object in (SRC / 'NativeHidInput.o', KEYBOARD_DIR / 'KeyboardCover.o'):
++for hid_object in (SRC / 'NativeHidInput.o', KEYBOARD_DIR / 'KeyboardCover.o', KEYBOARD_DIR / 'ShengVirtualHid.o'):
+     hid_raw = hid_object.read_bytes()
+     hid_found = object_symbols(hid_raw)
+     vtables = [n for n, _, k in hid_found if n.startswith('__ZTV') and k != 1 and '9MetaClassE' not in n]
+@@ -541,9 +554,12 @@
+ keyboard_late = KEYBOARD_DIR / 'KeyboardCover.late.o'
+ run([llvm / 'llvm-objcopy', '--remove-section=__DATA,__mod_init_func', '--globalize-symbol=__GLOBAL__sub_I_KeyboardCover.cpp',
+      KEYBOARD_DIR / 'KeyboardCover.o', keyboard_late])
++vhid_late = KEYBOARD_DIR / 'ShengVirtualHid.late.o'
++run([llvm / 'llvm-objcopy', '--remove-section=__DATA,__mod_init_func', '--globalize-symbol=__GLOBAL__sub_I_ShengVirtualHid.cpp',
++     KEYBOARD_DIR / 'ShengVirtualHid.o', vhid_late])
+ hid_probe = ROOT / 'kits/sheng/HidInputProbe.cpp'
+ compile_cpp(hid_probe, OUT / 'HidInputProbe.o')
+-input_objects = [hid_late, keyboard_late, OUT / 'hid-bindings.o', OUT / 'hid-addresses.o', OUT / 'HidInputProbe.o'] + \
++input_objects = [hid_late, keyboard_late, vhid_late, OUT / 'hid-bindings.o', OUT / 'hid-addresses.o', OUT / 'HidInputProbe.o'] + \
+     [SRC / (stem + '.o') for stem in ('TouchProbe', 'ButtonProbe', 'GeniSpi', 'NvtProtocol', 'NvtTouchCore', 'NvtFirmware')]
+ print(f'HID: {len(hid_bindings)} original IOHIDDevice bindings, vtables {hid_vtables} match the original diversities')
+ # macOS native ALS IOHIDEventService (ShengAlsHidService.cpp): compiled with the same pinned public IOHIDFamily
+@@ -1213,7 +1229,7 @@
+ sources += [KITS / name for name in ('ShengAudioService.cpp', 'ShengAudioAbi.h', 'ShengAudioClient.h', 'ShengSpeakerEffects.h')]
+ # The secure world call lock of AdspProbe, VideoProbe, GpuPowerProbe and ShengDevauthProbe.
+ sources += [KITS / name for name in ('ShengScm.c', 'ShengScm.h')]
+-sources += [KITS / name for name in ('KeyboardCover.cpp', 'KeyboardProbe.cpp', 'KeyboardService.h', 'KeyboardTrace.h', 'KeyboardLink.h',
++sources += [KITS / name for name in ('KeyboardCover.cpp', 'ShengVirtualHid.cpp', 'KeyboardProbe.cpp', 'KeyboardService.h', 'KeyboardTrace.h', 'KeyboardLink.h',
+             'TouchLid.h', 'LidClamshell.h', 'ShengPowerPolicy.cpp', 'ShengPowerPolicy.h', 'ShengPowerBus.h',
+             'ShengSleep.cpp', 'ShengSleep.h', 'ShengLed.cpp', 'ShengLed.h', 'FingerprintProbe.cpp', 'ShengFingerprint.h',
+             'QcomTeeWire.h', 'Wn8030.c', 'Wn8030.h', 'GeniI2c.c', 'GeniI2c.h')]
